@@ -1,6 +1,6 @@
 # Lyt med og Blik
 
-Lyt med er en gratis iPhone-app under udvikling. Den læser danske undertekster højt, så du kan følge med i filmen, selvom det er svært at læse hurtigt eller forstå det sprog, der bliver talt.
+Lyt med er en gratis iPhone-app. Den læser danske undertekster højt, så du kan følge med i filmen, selvom det er svært at læse hurtigt eller forstå det sprog, der bliver talt.
 
 ## Sådan virker det
 
@@ -17,6 +17,8 @@ Blik er et lille, separat kamera med en Raspberry Pi. Du kan stille det foran tv
 Her kommer en guide til dele, samling og opsætning af Blik. Guiden er på vej.
 
 ## Hjælp og forslag
+
+[Kom i gang og få hjælp til lyd og kamera](SUPPORT.md)
 
 [Åbn projektets Issues](https://github.com/Ghitafjorback/Lyt-med-og-Blik/issues) for at se spørgsmål og forslag. Du skal have en GitHub-konto for at skrive.
 
