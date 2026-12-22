@@ -2,11 +2,15 @@
 
 [Se iPhone-appen](kildekode/iPhone) · [Læs GNU GPL](LICENSE) · [Se øvrige licenser](LICENSER.md)
 
+**Version 1.0.0, build 18**
+
+[Hent koden til build 18 som ZIP](https://github.com/Ghitafjorback/Lyt-med-og-Blik/archive/refs/tags/ios-1.0.0-build-18.zip) eller [se den på GitHub](https://github.com/Ghitafjorback/Lyt-med-og-Blik/tree/ios-1.0.0-build-18/kildekode).
+
+I build 18 finder du licenserne under **Indstillinger → Licenser**. Den 22. december 2026 tilføjede vi licenssiden, dansk hjælpetekst og en kontrol af licensfilen i byggeprocessen.
+
 **Version 1.0.0, TestFlight build 15**
 
 [Hent koden til build 15 som ZIP](https://github.com/Ghitafjorback/Lyt-med-og-Blik/archive/refs/tags/ios-1.0.0-build-15.zip) eller [se den på GitHub](https://github.com/Ghitafjorback/Lyt-med-og-Blik/tree/ios-1.0.0-build-15/kildekode).
-
-Den [aktuelle kildekode](kildekode/iPhone) har også licenser i appen. Du finder dem under **Indstillinger → Licenser**. Den 22. december 2026 blev denne side, den danske hjælpetekst og kontrollen af licensfilen tilføjet. TestFlight build 15 har endnu ingen licensside.
 
 ## Dine rettigheder
 
