@@ -1,0 +1,144 @@
+name: Lyt med · iOS
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Vælg handling
+        type: choice
+        required: true
+        default: check-app
+        options:
+          - check-app
+          - signed-ipa
+          - build-and-upload
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lyt-med-ios
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: iPhone
+    shell: bash
+env:
+  BUNDLE_ID: dk.fjorback.lytmed
+  TEAM_ID: ${{ vars.TEAM_ID }}
+  PROFILE_NAME: Lyt med TestFlight
+  CI: '1'
+  EXPO_NO_TELEMETRY: '1'
+  SHERPA_ONNX_DISABLE_LIBARCHIVE: '1'
+  SHERPA_ONNX_DISABLE_FFMPEG: '1'
+
+jobs:
+  ios:
+    if: github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Kontrollér app-post i App Store Connect
+        if: inputs.operation == 'check-app' || inputs.operation == 'build-and-upload'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
+        run: node ci/check-app.mjs
+
+      - name: Test og generér det lokale Xcode-projekt
+        if: inputs.operation == 'signed-ipa' || inputs.operation == 'build-and-upload'
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          npm ci
+          npm test
+          node <<'NODE'
+          const config = require('./app.json');
+          const app = config.expo;
+          if (app.ios.bundleIdentifier !== process.env.BUNDLE_ID) throw Error('Forkert bundle-ID');
+          app.ios.buildNumber = process.env.GITHUB_RUN_NUMBER;
+          if (app.updates?.enabled !== false || app.updates.url || app.updates.requestHeaders)
+            throw Error('Appen må kun starte med indbygget kode');
+          require('fs').writeFileSync('app.json', JSON.stringify(config));
+          NODE
+          npx --no-install expo prebuild --platform ios --no-install
+
+      - name: Installér CocoaPods og hent Sherpa til Piper
+        if: inputs.operation == 'signed-ipa' || inputs.operation == 'build-and-upload'
+        run: |
+          set -euo pipefail
+          # Avoid anonymous GitHub API limits on shared runners. Pin the public binary.
+          pkg=node_modules/react-native-sherpa-onnx
+          tag=sherpa-onnx-ios-v1.12.35-1
+          grep -Fxq "$tag" "$pkg/third_party/sherpa-onnx-prebuilt/IOS_RELEASE_TAG"
+          dest="$pkg/ios/Frameworks"
+          zip="$RUNNER_TEMP/sherpa.zip"
+          curl --retry 3 -fsSL "https://github.com/XDcobra/react-native-sherpa-onnx/releases/download/$tag/sherpa_onnx.xcframework.zip" -o "$zip"
+          echo "55ed9165dbae9d4ade73451dadd980cbf0a126146829a353ed87e167720f256f  $zip" | shasum -a 256 -c -
+          mkdir -p "$dest"
+          unzip -qo "$zip" -d "$dest"
+          if [[ -d "$dest/sherpa-onnx.xcframework" ]]; then
+            mv "$dest/sherpa-onnx.xcframework" "$dest/sherpa_onnx.xcframework"
+          fi
+          test -d "$dest/sherpa_onnx.xcframework"
+          echo "${tag#sherpa-onnx-ios-v}" > "$dest/.framework-version-sherpa-onnx"
+          (cd ios && pod install)
+          ruby -rxcodeproj -e 'puts Xcodeproj::VERSION' || gem install --user-install xcodeproj --no-document
+
+      - name: Signér og eksportér med eksisterende identitet
+        if: inputs.operation == 'signed-ipa' || inputs.operation == 'build-and-upload'
+        env:
+          IOS_P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
+          IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
+        run: bash ci/sign.sh
+
+      - name: Gem signeret IPA
+        if: inputs.operation == 'signed-ipa' || inputs.operation == 'build-and-upload'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Lyt-med-${{ github.run_number }}
+          path: ${{ runner.temp }}/lyt-export/*.ipa
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload til TestFlight
+        if: inputs.operation == 'build-and-upload'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$ASC_KEY_ID" =~ ^[A-Za-z0-9]+$ ]]
+          export API_PRIVATE_KEYS_DIR="$(mktemp -d "$RUNNER_TEMP/asc.XXXXXX")"
+          key="$API_PRIVATE_KEYS_DIR/AuthKey_$ASC_KEY_ID.p8"
+          trap 'rm -f "$key"; rmdir "$API_PRIVATE_KEYS_DIR"' EXIT
+          printf '%s' "$ASC_KEY_BASE64" | base64 -D > "$key"
+          unset ASC_KEY_BASE64
+          files=("$RUNNER_TEMP"/lyt-export/*.ipa)
+          [[ ${#files[@]} == 1 && -s "${files[0]}" ]]
+          xcrun altool --upload-app -f "${files[0]}" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+
+      - name: Aflæs status i TestFlight
+        if: inputs.operation == 'build-and-upload'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
+        run: node ci/check-app.mjs --build

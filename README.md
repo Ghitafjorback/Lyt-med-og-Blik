@@ -27,3 +27,9 @@ Hvis et ord lyder forkert, må du gerne fortælle os, hvilket ord det er, og hvi
 **Det, du skriver, er offentligt.** Undlad personlige oplysninger, billeder, undertekster, logfiler og koder fra Blik.
 
 [Privatliv i Lyt med](PRIVATLIV.md)
+
+## Kildekode og licens
+
+Lyt med er fri software. [Hent kildekoden til iPhone-appen og eSpeak NG](KILDEKODE.md).
+
+Appen er udgivet under [GNU GPL version 3 eller nyere](LICENSE). Du kan også læse [de øvrige licenser](LICENSER.md).

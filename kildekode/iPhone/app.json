@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "Lyt med",
+    "scheme": "lytmed",
+    "slug": "lyt-med-tekstboks",
+    "version": "1.0.0",
+    "platforms": [
+      "ios"
+    ],
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./icon.png",
+    "ios": {
+      "bundleIdentifier": "dk.fjorback.lytmed",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "entitlements": {
+        "com.apple.developer.networking.HotspotConfiguration": true
+      },
+      "infoPlist": {
+        "NSSupportsLiveActivities": true,
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSLocalNetworkUsageDescription": "Lyt med henter billeder fra Blik via dit lokale Wi-Fi.",
+        "NSCameraUsageDescription": "Brug kameraet til at læse undertekster eller scanne koden på Blik.",
+        "UIBackgroundModes": [
+          "audio"
+        ],
+        "CFBundleDevelopmentRegion": "da",
+        "CFBundleLocalizations": [
+          "da"
+        ]
+      }
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Brug kameraet til at læse undertekster eller scanne koden på Blik.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      "expo-secure-store"
+    ],
+    "updates": {
+      "enabled": false
+    }
+  }
+}

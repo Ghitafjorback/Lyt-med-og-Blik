@@ -1,0 +1,7 @@
+* -text
+*.onnx binary
+*.wasm binary
+*.data binary
+*.traineddata binary
+*.png binary
+*.wav binary

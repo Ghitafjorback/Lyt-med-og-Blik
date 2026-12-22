@@ -1,0 +1,15 @@
+node_modules/
+.expo/
+ios/
+dist/
+*.p8
+*.pem
+*.p12
+.env*
+!modules/lyt/ios/
+!modules/lyt/ios/**
+
+/modules/lyt/ios/Lyt.bundle/vits-da/
+*.mobileprovision
+*.ipa
+*.log

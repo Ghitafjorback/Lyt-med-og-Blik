@@ -1,0 +1,14 @@
+node_modules
+.expo
+.git
+/ios
+/android
+/dist
+/tests
+/pi
+*.pem
+*.p8
+*.p12
+.env*
+*.log
+*.png.bak
