@@ -293,6 +293,8 @@ test('GitHub-knappen deler ingen replik eller parring', async () => {
   assert.equal(url,'https://github.com/Ghitafjorback/Lyt-med-og-Blik');
   await app.action('privacy');
   assert.equal(url,'https://github.com/Ghitafjorback/Lyt-med-og-Blik/blob/main/PRIVATLIV.md');
+  await app.action('sourceCode');
+  assert.equal(url,'https://github.com/Ghitafjorback/Lyt-med-og-Blik/blob/main/KILDEKODE.md');
 });
 
 test('afvist eller afbrudt scanning skifter ikke kilde', async () => {

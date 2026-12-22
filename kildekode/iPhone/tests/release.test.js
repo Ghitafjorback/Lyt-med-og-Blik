@@ -4,6 +4,15 @@ const fs = require('node:fs');
 const crypto = require('node:crypto');
 const read = file => fs.readFileSync(file, 'utf8');
 
+test('appens offline GPL matcher den fulde licens fra eSpeak NG', () => {
+  const { gpl, other } = require('../modules/lyt/ios/Lyt.bundle/licenses.json');
+  assert.equal(gpl, read('LICENSE'));
+  assert.equal(crypto.createHash('sha256').update(gpl).digest('hex'),
+    '8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903');
+  assert.ok(other.every(({name, body}) => name && body.length > 500));
+  assert.match(read('ci/sign.sh'), /cmp .*licenses\.json "\$app\/Lyt\.bundle\/licenses\.json"/);
+});
+
 test('iPhone-koden følger med appen, og Blik hentes separat', () => {
   const { expo } = require('../app.json');
   assert.equal(expo.version, require('../package.json').version);

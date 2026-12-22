@@ -416,9 +416,10 @@ function App() {
     }
     if (k==='pause') return b.phone ? reset(true) : halt();
     if (b.installing || (b.busy && k !== 'logging')) return;
-    if (k === 'project' || k === 'privacy') {
+    if (k === 'project' || k === 'privacy' || k === 'sourceCode') {
       stopHelp();
-      return Linking.openURL(projectURL+(k==='privacy'?'/blob/main/PRIVATLIV.md':''))
+      const path = {project:'', privacy:'/blob/main/PRIVATLIV.md', sourceCode:'/blob/main/KILDEKODE.md'}[k];
+      return Linking.openURL(projectURL + path)
         .catch(()=>problem('web'));
     }
     if (k === 'guidance') {

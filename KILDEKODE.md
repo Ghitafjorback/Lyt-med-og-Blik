@@ -6,7 +6,7 @@
 
 [Hent koden til build 15 som ZIP](https://github.com/Ghitafjorback/Lyt-med-og-Blik/archive/refs/tags/ios-1.0.0-build-15.zip) eller [se den på GitHub](https://github.com/Ghitafjorback/Lyt-med-og-Blik/tree/ios-1.0.0-build-15/kildekode).
 
-Den markerede udgave indeholder programkoden fra build 15. Licensteksterne ligger her i projektet. Build 15 har ingen licensside i selve appen.
+Den [aktuelle kildekode](kildekode/iPhone) har også licenser i appen. Du finder dem under **Indstillinger → Licenser**. Den 22. december 2026 blev denne side, den danske hjælpetekst og kontrollen af licensfilen tilføjet. TestFlight build 15 har endnu ingen licensside.
 
 ## Dine rettigheder
 

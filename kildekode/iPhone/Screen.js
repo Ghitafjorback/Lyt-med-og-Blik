@@ -14,6 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Slider from '@react-native-community/slider';
 import { guidance, updateStep } from './guide';
 import privacy from './privacy.json';
+import licenses from './modules/lyt/ios/Lyt.bundle/licenses.json';
 import {
   ExternalLink,
   Download,
@@ -716,6 +717,19 @@ function Updates({ a, act }) {
   );
 }
 
+function LicenseText({ name, body }) {
+  return (
+    <View style={s.card}>
+      <Text accessibilityRole="header" style={s.label}>{name}</Text>
+      {body.trim().split(/\n\s*\n/).map((paragraph, i) => (
+        <Text key={i} selectable accessibilityLanguage="en" style={{ fontSize: 16, lineHeight: 24, color: ink }}>
+          {paragraph.trim().replace(/\s+/g, ' ')}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
 function SettingsPage({ a, act }) {
   const go = (page) => () => act('setting', page);
   switch (a.setting) {
@@ -731,6 +745,28 @@ function SettingsPage({ a, act }) {
       return <DeviceSettings a={a} act={act} />;
     case 'updates':
       return <Updates a={a} act={act} />;
+    case 'licenses':
+      return (
+        <>
+          <View style={s.card}>
+            <Text selectable style={s.label}>{licenses.app}</Text>
+            <Text selectable style={s.small}>{licenses.espeak}</Text>
+            <Text selectable style={{ fontSize: 17, lineHeight: 26, color: ink }}>
+              Du må bruge, ændre og dele Lyt med og eSpeak NG efter GNU GPL version 3 eller nyere.
+              Programmerne leveres uden garanti i det omfang, loven tillader det.
+            </Text>
+          </View>
+          <View style={s.group}>
+            <Row first icon={BookOpen} name="Læs GPL-licensen" hit={go('gpl')} />
+            <Row icon={BookOpen} name="Andre licenser" hit={go('notices')} />
+            <Row icon={GitBranch} name="Kildekode på GitHub" hit={() => act('sourceCode')} link />
+          </View>
+        </>
+      );
+    case 'gpl':
+      return <LicenseText name="Lyt med og eSpeak NG" body={licenses.gpl} />;
+    case 'notices':
+      return licenses.other.map(item => <LicenseText key={item.name} {...item} />);
     case 'privacy':
       return (
         <>
@@ -768,6 +804,7 @@ function SettingsPage({ a, act }) {
           <View style={s.group}>
             <Row first icon={GitBranch} name="Projekt på GitHub" hit={() => act('project')} link />
             <Row icon={ShieldCheck} name="Privatliv" hit={go('privacy')} />
+            <Row icon={BookOpen} name="Licenser" hit={go('licenses')} />
           </View>
         </>
       );
@@ -792,6 +829,9 @@ const titles = {
   focus: 'Kamera',
   updates: 'Opdateringer',
   privacy: 'Privatliv',
+  licenses: 'Licenser',
+  gpl: 'GNU GPL v3',
+  notices: 'Andre licenser',
 };
 
 function TabBar({ a, act, bottom }) {
@@ -845,7 +885,9 @@ export function Screen({ state: a, act, insets }) {
   const setting = tab === 'settings' ? a.setting : null;
   const topic = Number.isInteger(setting);
   const title = topic ? 'Privatliv' : titles[setting ?? tab];
-  const parent = topic ? 'privacy' : setting === 'measure' || setting === 'voice' ? 'sound' : null;
+  const parent = topic ? 'privacy' : ({
+    measure: 'sound', voice: 'sound', gpl: 'licenses', notices: 'licenses',
+  }[setting] ?? null);
   const headerHelp = topic && !problem ? privacy[setting][1] : guidance(a);
   const lost = a.recovery?.code === 'lost';
   const [detail, setDetail] = React.useState(false);

@@ -13,6 +13,7 @@ const imports = {
   react: { ...React, useState: (value) => [value, () => {}], useEffect: () => {}, useRef: () => ({}) },
   'react-native': { StyleSheet: { create: (x) => x, hairlineWidth: 1 } },
   './privacy.json': require('../privacy.json'),
+  './modules/lyt/ios/Lyt.bundle/licenses.json': require('../modules/lyt/ios/Lyt.bundle/licenses.json'),
   './guide': require('../guide'),
 };
 const screen = {};
@@ -91,6 +92,23 @@ test('opdateringsmærker følger Indstillinger og Opdateringer, aldrig Blik', ()
     assert.deepEqual(menu.tap('Projekt på GitHub'), ['project']);
     assert.deepEqual(menu.tap('Privatliv'), ['setting', 'privacy']);
   }
+});
+test('GPL og øvrige licenser kan læses lokalt og har en vej tilbage', () => {
+  const settings = setting => render({ tab: 'settings', setting });
+  assert.deepEqual(settings(null).tap('Licenser'), ['setting', 'licenses']);
+  const page = settings('licenses');
+  assert.ok(page.text.some(t => t.includes('eSpeak NG')));
+  assert.deepEqual(page.tap('Kildekode på GitHub'), ['sourceCode']);
+  assert.deepEqual(page.tap('Tilbage'), ['setting', null]);
+  assert.deepEqual(page.tap('Læs GPL-licensen'), ['setting', 'gpl']);
+  const gpl = settings('gpl');
+  assert.match(gpl.text.join(' '), /GNU GENERAL PUBLIC LICENSE Version 3, 29 June 2007/);
+  assert.match(gpl.text.join(' '), /END OF TERMS AND CONDITIONS/);
+  assert.deepEqual(gpl.tap('Tilbage'), ['setting', 'licenses']);
+  assert.deepEqual(page.tap('Andre licenser'), ['setting', 'notices']);
+  const notices = settings('notices');
+  assert.ok(notices.text.includes('piper-phonemize'));
+  assert.deepEqual(notices.tap('Tilbage'), ['setting', 'licenses']);
 });
 test('første scanning, vækning og kameravalg er tilgængelige uden indstillinger', () => {
   assert.deepEqual(render({ tab: 'box' }).tap('Scan kode'), ['scan']);

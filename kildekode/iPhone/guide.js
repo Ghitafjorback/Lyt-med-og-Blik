@@ -65,6 +65,11 @@ function guidance(a) {
       }
       case 'privacy':
         return 'Vælg et emne for at læse eller høre, hvordan dine oplysninger bruges.';
+      case 'licenses':
+        return 'Du må bruge, ændre og dele Lyt med efter reglerne i licensen. Du kan læse den her eller hente kildekoden på GitHub.';
+      case 'gpl':
+      case 'notices':
+        return 'Her kan du læse licensteksterne på engelsk. Tryk på Tilbage for at finde kildekoden.';
       default:
         return a.available ? 'Der er en ny version til Blik. Vælg Opdateringer.' :
           'Vælg Oplæsning for at ændre stemmen eller tempoet. Du kan også bare trykke på Lyt og Start.';
