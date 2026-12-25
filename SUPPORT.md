@@ -3,7 +3,7 @@
 ## Kom i gang
 
 1. Slå danske undertekster til på dit tv.
-2. Stil din iPhone, så kameraet kan se hele tv-skærmen.
+2. Stil din telefon, så kameraet kan se hele tv-skærmen.
 3. Tryk på **Start** i Lyt med. Giv adgang til kameraet, når du bliver spurgt.
 
 Lad appen stå åben. Tryk på **Pause**, når du vil stoppe.
@@ -14,7 +14,7 @@ Lad appen stå åben. Tryk på **Pause**, når du vil stoppe.
 
 Vælg **Indstillinger → Oplæsning → Prøv stemmen**.
 
-Skru op for lyden på din iPhone, mens stemmen taler. Tjek, om lyden går til dine høretelefoner.
+Skru op for lyden på din telefon, mens stemmen taler. Tjek, om lyden går til dine høretelefoner.
 
 ## Appen springer ord over
 
@@ -22,7 +22,7 @@ Tjek, at hele tv-skærmen er med i billedet. Undgå genskin, og sørg for, at te
 
 ## Skal jeg have Blik?
 
-Du kan bruge kameraet på din iPhone. Blik er et ekstra kamera, som giver dig mulighed for at låse din iPhone, mens du lytter.
+Du kan bruge kameraet på din telefon. Blik er et ekstra kamera, du kan stille ved tv’et. På iPhone kan du låse skærmen, mens du lytter med Blik. På Android skal Lyt med være åben, og skærmen skal være tændt.
 
 ## Kontakt
 

@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple","android"],
+  "apple": {"modules":["LytModule"]},
+  "android": {"modules":["dk.fjorback.lyt.LytModule"]}
+}

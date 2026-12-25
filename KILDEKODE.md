@@ -2,6 +2,29 @@
 
 [Se iPhone-appen](kildekode/iPhone) · [Læs GNU GPL](LICENSE) · [Se øvrige licenser](LICENSER.md)
 
+## Android 1.0.0, versionskode 1
+
+[Hent koden til Android som ZIP](https://github.com/Ghitafjorback/Lyt-med-og-Blik/archive/refs/tags/android-1.0.0-build-1.zip) eller [se den på GitHub](https://github.com/Ghitafjorback/Lyt-med-og-Blik/tree/android-1.0.0-build-1/kildekode/Android). Du finder licenser i appen under **Indstillinger → Licenser**.
+
+Lyt med til Android bruger den samme danske stemme, eSpeak NG og Sherpa-ONNX som beskrevet nedenfor. [Android-scriptet](kildekode/Android/modules/lyt/android/prepare.cjs) henter [Sherpa-ONNX 1.12.35 til Android](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v1.12.35) og kontrollerer filens SHA-256. Se [Android-modulets afhængigheder](kildekode/Android/modules/lyt/android/build.gradle) og [npm-pakkerne](kildekode/Android/package-lock.json). Google ML Kit til tekstgenkendelse er omfattet af [Googles vilkår](https://developers.google.com/ml-kit/terms). Appens licens omfatter ikke Googles bibliotek.
+
+### Byg Android-appen på Windows
+
+Pak arkivet ud i en kort sti. Brug Node.js, Python 3.10 eller nyere, PowerShell 7 og Android Studio med SDK 37.0, Build Tools 37.0.0, CMake 3.22.1, NDK 27.1.12297006 og JBR. Kør fra den udpakkede mappe.
+
+```powershell
+cd kildekode/Android
+python ci/hent-stemme.py
+pwsh -File ci/play-test.ps1 -Prepare
+npm test
+```
+
+Byggescriptet opretter ved første kørsel din egen lokale signeringsnøgle i Windows-brugerens lokale appdata under `LytMed\Signing`. Hold nøglen privat. APK- og AAB-filerne ligger i `android/app/build/outputs`. Scriptet uploader ingenting. Brug eget pakkenavn, hvis du vil distribuere din udgave.
+
+Android-kopien fra den 25. december 2026 indeholder fælles appkode, Android-modulet og byggeopskriften. Som på iPhone er det interne npm-navn ændret og kontooplysninger, signeringsnøgler og interne testeksempler udeladt. Stemmefiler, biblioteker og det genererede projekt hentes eller oprettes under bygningen.
+
+## iPhone
+
 **Version 1.0.0, build 18**
 
 [Hent koden til build 18 som ZIP](https://github.com/Ghitafjorback/Lyt-med-og-Blik/archive/refs/tags/ios-1.0.0-build-18.zip) eller [se den på GitHub](https://github.com/Ghitafjorback/Lyt-med-og-Blik/tree/ios-1.0.0-build-18/kildekode).
@@ -29,7 +52,7 @@ Lyt med bruger eSpeak NG til at omsætte tekst til sproglyde. eSpeak NG © Jonat
 
 Du kan [melde et defekt link her](https://github.com/Ghitafjorback/Lyt-med-og-Blik/issues).
 
-## Byg din egen kopi
+## Byg din egen iPhone-kopi
 
 Download den ønskede version, og pak den ud. Til test af JavaScript-koden skal du bruge Node.js 24. Kør fra projektets rod.
 

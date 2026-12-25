@@ -1,0 +1,26 @@
+[
+  [
+    "Kamera og undertekster",
+    "Lyt med bruger kameraet til at læse undertekster og scanne koden på Blik. Med Blik sendes billeder over lokalt Wi-Fi til din telefon. Telefonen genkender teksten og læser den op. Appen gemmer ingen optagelser. Udvikleren får hverken billeder eller undertekster. Google ML Kit genkender teksten på enheden og kan sende driftsoplysninger til Google."
+  ],
+  [
+    "Det husker appen",
+    "Telefonen husker din stemme, dit tempo, dine valg om hjælp og dit kamera. Parringen med Blik gemmes krypteret på telefonen. Tryk på Glem Blik for at fjerne den. Blik husker sine kameraindstillinger."
+  ],
+  [
+    "Tilladelser",
+    "Kameraet læser tekst og QR-koder. Blik bruger Wi-Fi og adgang til enheder i nærheden. På ældre Android-telefoner kan det kræve placeringstilladelse. Appen bruger ikke din position. Lad Lyt med stå åben under oplæsningen."
+  ],
+  [
+    "Hvis du starter en log",
+    "Loggen er slået fra fra starten. Du kan gemme målinger og selv vælge at tage undertekster med. Loggen findes kun i appens hukommelse. Stop loggen for at slette den. En kopi i telefonens udklipsholder kan blive liggende, indtil du sletter den. Hvis du har indsat den et andet sted, skal du selv slette den dér."
+  ],
+  [
+    "Opdateringer fra GitHub",
+    "Appen tjekker automatisk for en ny udtaleordbog til Piper og en opdatering til Blik på GitHub. GitHub modtager almindelige forbindelsesoplysninger som din IP-adresse. Appen sender ingen billeder, undertekster eller parringskoder til GitHub. Filerne gemmes på telefonen til brug uden internet. Du vælger selv, om Blik skal opdateres."
+  ],
+  [
+    "Kontakt og privatliv",
+    "Lyt med bruger ingen annoncer eller sporing. Du kan kontakte udvikleren på GitHub. Indlæg er offentlige, indtil de fjernes. Undlad private oplysninger, logfiler, koder og billeder."
+  ]
+]
