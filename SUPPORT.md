@@ -10,6 +10,12 @@ Lad appen stå åben. Tryk på **Pause**, når du vil stoppe.
 
 **Vil du høre vejledningen?** Tryk på højttaleren øverst på skærmen.
 
+## Når et barn ikke kan læse endnu
+
+Vælg en film, der passer til barnet. En voksen kan stille telefonen, give adgang til kameraet og prøve en langsommere stemme sammen med barnet. Tryk på højttaleren for at høre hjælpen. Den store knap starter og sætter oplæsningen på pause.
+
+Lyt med læser også ord op, som kan være svære eller ubehagelige. Appen filtrerer ikke teksten. Hjælp barnet med indstillingerne, og lad en voksen stå for support på GitHub.
+
 ## Jeg kan ikke høre stemmen
 
 Vælg **Indstillinger → Oplæsning → Prøv stemmen**.

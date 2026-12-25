@@ -10,6 +10,10 @@ Kameraet læser danske undertekster og kan scanne en QR-kode til det valgfrie ka
 
 Dansk Piper virker lokalt. Hvis du vælger en systemstemme, får telefonens taletjeneste teksten til oplæsning. På Android viser vi kun stemmer, som tjenesten angiver kan bruges uden internet.
 
+## Når børn bruger Lyt med
+
+Lyt med spørger ikke om barnets navn eller alder. De samme tekniske målinger på Android og opdateringstjek hos GitHub gælder for alle. En voksen kan give adgang til kameraet og stille telefonen, så kun tv’et er i billedet. Lad en voksen håndtere loggen, parring af Blik og eventuelle spørgsmål på GitHub.
+
 ## Det husker appen
 
 Telefonen husker din valgte stemme, dit tempo, dine valg om hjælp og dit kamera. Oplysninger til at forbinde med Blik gemmes i telefonens nøglering på iPhone og krypteret på Android. Vælg **Glem Blik** for at fjerne parringen. Blik husker sine kameraindstillinger.
