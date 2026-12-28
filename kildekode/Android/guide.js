@@ -5,6 +5,8 @@ function remedy(code, phone) {
       return ['Tillad kameraet i Indstillinger', 'Åbn Indstillinger', 'settings'];
     case 'denied': case 'url:-1009':
       return ['Giv Lyt med adgang til lokalt netværk', 'Åbn Indstillinger', 'settings'];
+    case 'markFailed':
+      return ['Billedet skal hentes igen', 'Prøv igen', 'mark'];
     case 'lost':
       return ['Jeg kan ikke finde tv’et. Få hele skærmen med.', 'Prøv igen', 'find'];
     case 'scan': case 'pin': case 'id': case 'http:401': case 'http:403':
@@ -36,13 +38,15 @@ function remedy(code, phone) {
 function guidance(a) {
   const {tab, status, phone, listening, waiting, busy} = a;
   if (a.installing) return 'Lad strømmen være tilsluttet. Hold appen åben, mens Blik genstarter.';
+  if (a.recovery?.code === 'lost' && tab==='camera' && (phone || status?.canMark))
+    return 'Jeg kan ikke finde tv’et. Tryk på Markér selv og træk en ramme om skærmen. Eller tryk på Prøv igen.';
   if (a.problem) return a.problem + (a.recovery ? ' Tryk på ' + a.recovery.label + '.' : '');
   if (a.shutdownAccepted) return 'Blik lukker ned. Vent på de sidste korte grønne blink, før du tager strømmen fra. Den røde lampe viser strøm.';
   if (busy) return phone ? 'Kameraet starter. Hold telefonen stille.' : 'Jeg forbinder til Blik. Vent lidt.';
   if (tab === 'settings') {
     switch (a.setting) {
       case 'sound':
-        return 'Vælg en stemme. Tryk på minus for langsommere tale eller plus for hurtigere tale.';
+        return 'Vælg en stemme. Tryk på minus for langsommere tale eller plus for hurtigere tale. Under Vis undertekster kan du vælge, om teksten skal vises på Lyt.';
       case 'voice':
         return 'Tryk på en stemme. Vælg derefter Prøv stemmen for at høre den.';
       case 'measure':
@@ -81,10 +85,13 @@ function guidance(a) {
     if (status?.awake === false) return 'Blik er i dvale. Du kan vække kameraet her eller trykke på Start under Lyt.';
     return status?.awake ? 'Blik er forbundet. Tryk på Gå til Lyt.' : 'Tænd Blik og tryk på Find Blik.';
   }
-  if (waiting || status?.searching) return 'Jeg leder efter tv’et. Hold kameraet stille.';
+  if (status?.searching) return 'Jeg leder efter tv’et. Hold kameraet stille.';
+  if (waiting) return 'Jeg venter på billedet fra kameraet.';
   if (tab === 'camera') {
     if (!status?.awake) return phone ? 'Tryk på Åbn kamera.' : 'Tænd Blik, og tryk for at forbinde.';
-    return 'Få hele tv’et med på billedet. Tryk på Find TV.';
+    if (phone && status.manualTV) return 'Jeg bruger din ramme. Tryk på Find TV automatisk for at skifte tilbage.';
+    if (!phone && !status.canMark) return 'Få hele tv’et med på billedet. Tryk på Find TV automatisk.';
+    return 'Få hele tv’et med på billedet. Tryk på Find TV automatisk, eller vælg Markér selv og træk en ramme om skærmen.';
   }
   if (listening) return 'Jeg læser, når der er undertekster. Tryk på Pause for at stoppe.';
   if (phone) return 'Peg kameraet mod dit tv. Tryk på Start. Du kan skifte til Blik under Kamera.';
@@ -99,7 +106,8 @@ function updateStep(a) {
   if (!a.available) return '';
   if (a.listening || a.demo) return 'Stop oplæsningen først';
   if (a.phone || !a.status) return 'Forbind Blik for at opdatere';
-  if (a.waiting || a.status.searching) return 'Vent, mens kameraet finder dit tv';
+  if (a.status.searching) return 'Vent, mens kameraet finder dit tv';
+  if (a.waiting) return 'Venter på billedet fra kameraet';
   return 'Version ' + a.release + ' er klar. Tryk på Opdatér Blik.';
 }
 module.exports = {remedy, guidance, updateStep};

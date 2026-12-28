@@ -349,7 +349,7 @@ export function listen({ phone, rate, voiceId = () => 'piper', update, fail, log
         }
         j.current = null;
         update(x.help ? { speakingUntil: j.end } :
-          { said: x.text, speakingUntil: j.end, tts, latency, slow: false });
+          { said: x.text, startsAt: at, speakingUntil: j.end, tts, latency, slow: false });
         if (x.demo) {
           await delay(Math.max(0, j.end - Date.now() + 140));
           if (live() && demo) {

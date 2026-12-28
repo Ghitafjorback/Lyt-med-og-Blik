@@ -113,7 +113,7 @@ internal class Blik(ctx:Context) {
     }
   }
   fun box(route:String,body:String):String {
-    require(route in setOf("status","wake","sleep","find","full","focus","rotate","shutdown"))
+    require(route in setOf("status","wake","sleep","find","full","wide","manual","focus","rotate","shutdown"))
     return try {fetch(route,if(route=="status") null else body).data.decodeToString()}
     catch(e:Exception) {when(e) {
       is SSLException->"!pin"

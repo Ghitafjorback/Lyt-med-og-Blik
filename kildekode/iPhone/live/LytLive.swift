@@ -29,9 +29,9 @@ private struct ReaderStatus: View {
 
   var body: some View {
     let mode = context.isStale ? "open" : context.state.mode
-    let icon = mode == "paused" ? "pause.fill" : mode == "speaking" ? "speaker.wave.2.fill" :
+    let icon = mode == "speaking" ? "speaker.wave.2.fill" :
       mode == "ready" ? "waveform" : "arrow.up.forward.app"
-    let text = mode == "paused" ? "På pause" : mode == "speaking" ? "Læser op" :
+    let text = mode == "speaking" ? "Læser op" :
       mode == "ready" ? "Lytter" : mode == "lost" ? "Forbind igen" : "Åbn Lyt med"
     HStack(spacing: 6) {
       Image(systemName: icon).foregroundStyle(lilac)
@@ -51,17 +51,14 @@ private struct ReaderButtons: View {
   }
 
   var body: some View {
-    let paused = context.state.mode == "paused"
     let speed = context.state.speed
     HStack {
-      if #available(iOS 17.0, *), !context.isStale, context.state.mode != "lost",
-         !(paused && context.attributes.phone) {
+      if #available(iOS 17.0, *), !context.isStale {
         control("slower", "minus", "Langsommere").disabled(speed <= 7)
         Text("\(speed / 10),\(speed % 10)×").monospacedDigit()
         control("faster", "plus", "Hurtigere").disabled(speed >= 18)
         Spacer()
-        control(paused ? "resume" : "pause", paused ? "play.fill" : "pause.fill",
-                paused ? "Fortsæt" : "Pause")
+        control("pause", "pause.fill", "Pause")
       } else {
         Link(destination: listen) { Label("Åbn Lyt med", systemImage: "arrow.up.forward.app") }
           .foregroundStyle(lilac)

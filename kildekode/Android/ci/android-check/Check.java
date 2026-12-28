@@ -102,6 +102,7 @@ public final class Check extends Instrumentation {
       Object handler=Proxy.newProxyInstance(f1.getClassLoader(),new Class[]{f1},(proxy,m,a)->unit);
       Object voice=speech.getConstructor(Context.class,f1).newInstance(ctx,handler);
       speech.getMethod("warm").invoke(voice);
+      check(new java.io.File(ctx.getNoBackupFilesDir(),"vits-da-1/espeak-ng-data/da_dict").length()==3012686L,"Dictionary not upgraded");
       long t=SystemClock.elapsedRealtime();
       Map clip=(Map)speech.getMethod("synthesize",String.class,double.class,String.class).invoke(voice,line,1.3,"piper");
       r.putLong("speechMs",SystemClock.elapsedRealtime()-t);
@@ -120,7 +121,7 @@ public final class Check extends Instrumentation {
       check(r.getString("home").contains("Lyt") && r.getString("home").contains("Indstillinger"),"No home screen");
       Class<?> camera=type("dk.fjorback.lyt.PhoneCamera");
       Class<?> provider=type("androidx.camera.lifecycle.ProcessCameraProvider");
-      Object cam=camera.getConstructor().newInstance();
+      Object cam=camera.getConstructor(Context.class).newInstance(ctx);
       Object proc=((Future<?>)provider.getMethod("getInstance",Context.class).invoke(null,ctx)).get(20,TimeUnit.SECONDS);
       java.lang.reflect.Method start=camera.getMethod("start",provider,type("androidx.lifecycle.LifecycleOwner"));
       runOnMainSync(()->{try {start.invoke(cam,proc,activity);} catch(Exception e){r.putString("cameraError",e.toString());}});
@@ -129,6 +130,28 @@ public final class Check extends Instrumentation {
         SystemClock.sleep(250);
         frame=(Bitmap)camera.getMethod("image",boolean.class).invoke(cam,true);
       }
+      check(frame!=null,"Missing preview");
+      List<Double> bounds=Arrays.asList(0.25,0.25,0.5,0.5);
+      camera.getMethod("mark",List.class).invoke(cam,bounds);
+      Bitmap crop=(Bitmap)camera.getMethod("image",boolean.class).invoke(cam,false);
+      check(crop!=null && Math.abs(2*crop.getWidth()-frame.getWidth())<=4 &&
+        Math.abs(2*crop.getHeight()-frame.getHeight())<=4,"Unexpected TV crop");
+      try {
+        camera.getMethod("mark",List.class).invoke(cam,Arrays.asList(0.7,0.7,0.5,0.5));
+        throw new AssertionError("Invalid selection accepted");
+      } catch(java.lang.reflect.InvocationTargetException e){check(e.getCause() instanceof IllegalArgumentException,"Wrong rejection");}
+      runOnMainSync(()->{try {
+        camera.getMethod("stop").invoke(cam);
+        start.invoke(cam,proc,activity);
+      }catch(Exception e){r.putString("cameraError",e.toString());}});
+      Map restored=(Map)camera.getMethod("state").invoke(cam);
+      check(Boolean.TRUE.equals(restored.get("manualTV")) && Boolean.FALSE.equals(restored.get("searching"))
+        && bounds.equals(restored.get("rect")),"Lost manual TV");
+      camera.getMethod("find").invoke(cam);
+      Map auto=(Map)camera.getMethod("state").invoke(cam);
+      check(Boolean.FALSE.equals(auto.get("manualTV")) && Boolean.TRUE.equals(auto.get("searching")),"Auto search");
+      check(!ctx.getSharedPreferences("lyt.camera",Context.MODE_PRIVATE).contains("manualTV.v1"),"Selection still persisted");
+      r.putString("manualTV","crop, validation, restore, auto OK");
       runOnMainSync(()->{try {camera.getMethod("close").invoke(cam);}catch(Exception e){r.putString("cameraError",e.toString());}});
       check(frame!=null,"Camera did not provide an image");
       r.putString("camera",frame.getWidth()+"x"+frame.getHeight());

@@ -1,5 +1,6 @@
 package dk.fjorback.lyt
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.graphics.Rect
@@ -17,7 +18,27 @@ import java.util.concurrent.Executors
 import kotlin.math.*
 
 @OptIn(ExperimentalCamera2Interop::class)
-internal class PhoneCamera {
+internal class PhoneCamera(ctx:Context) {
+  private val prefs=ctx.getSharedPreferences("lyt.camera",Context.MODE_PRIVATE)
+  private val key="manualTV.v1"
+  private var selection:List<Double>?=null
+
+  private fun valid(r:List<Double>) = r.size==4 && r.all {it in 0.0..1.0} &&
+    r[2]>=0.1 && r[3]>=0.1 && r[0]+r[2]<=1.000001 && r[1]+r[3]<=1.000001
+
+  // Matches the upright preview and works even when CameraX changes resolution.
+  private fun pixels(r:List<Double>,frame:Bitmap):Rect = Rect(
+    floor(r[0]*frame.width).toInt(),floor(r[1]*frame.height).toInt(),
+    min(frame.width,ceil((r[0]+r[2])*frame.width).toInt()),
+    min(frame.height,ceil((r[1]+r[3])*frame.height).toInt()))
+
+  @Synchronized fun mark(rect:List<Double>) {
+    require(camera!=null && latest!=null && valid(rect))
+    val r=rect.toList()
+    prefs.edit().putString(key,r.joinToString(",")).apply()
+    full()
+    selection=r
+  }
   private val frames = Executors.newSingleThreadExecutor()
   private var provider: ProcessCameraProvider? = null
   private var analysis: ImageAnalysis? = null
@@ -34,7 +55,7 @@ internal class PhoneCamera {
   private var checked = 0L
 
   @Suppress("DEPRECATION")
-  fun start(p: ProcessCameraProvider, owner: LifecycleOwner) {
+  @Synchronized fun start(p: ProcessCameraProvider, owner: LifecycleOwner) {
     if (camera != null) return
     val token = ++generation
     val use = ImageAnalysis.Builder()
@@ -77,7 +98,8 @@ internal class PhoneCamera {
       near = info.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f
       if (info.getCameraCharacteristic(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)
             ?.contains(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR) != true) near = 0f
-      find()
+      val stored=prefs.getString(key,null)?.split(",")?.map {it.toDoubleOrNull() ?: Double.NaN}
+      if(stored!=null && valid(stored)) selection=stored else beginSearch()
     } catch (e: Exception) { stop(); throw e }
   }
 
@@ -88,8 +110,12 @@ internal class PhoneCamera {
     full()
   }
   fun close() { stop(); frames.shutdown() }
-  @Synchronized fun full() { candidate=null; area=null; deadline=0 }
+  @Synchronized fun full() { selection=null; candidate=null; area=null; deadline=0 }
   @Synchronized fun find() {
+    prefs.edit().remove(key).apply()
+    beginSearch()
+  }
+  private fun beginSearch() {
     if (manual) focus(true,0.5)
     full()
     deadline=elapsedRealtime()+5500
@@ -109,12 +135,12 @@ internal class PhoneCamera {
   @Synchronized fun state():Map<String,Any> {
     val frame=latest
     val r=area
-    val rect = if(frame==null || r==null) listOf(0.0,0.0,1.0,1.0) else
+    val rect = selection ?: if(frame==null || r==null) listOf(0.0,0.0,1.0,1.0) else
       listOf(r.left.toDouble()/frame.width,r.top.toDouble()/frame.height,
         r.width().toDouble()/frame.width,r.height().toDouble()/frame.height)
     val now=elapsedRealtime()
     return mapOf("awake" to (camera!=null), "ready" to (frame!=null && now-stamp<1600),
-      "auto" to !manual,"canFocus" to (near>0f),"lens" to lens,"af" to 2,
+      "manualTV" to (selection!=null),"auto" to !manual,"canFocus" to (near>0f),"lens" to lens,"af" to 2,
       "searching" to (now<deadline),"problem" to if (deadline>0 && now>=deadline) "lost" else "",
       "rect" to rect)
   }
@@ -130,7 +156,7 @@ internal class PhoneCamera {
     synchronized(this) {
       if (elapsedRealtime()-stamp>1600 || (!preview && lastRead==stamp)) return null
       frame=latest ?: return null
-      box=area
+      box=selection?.let {pixels(it,frame)} ?: area
       if (!preview) lastRead=stamp
     }
     if (preview || box==null || box.right>frame.width || box.bottom>frame.height) return frame

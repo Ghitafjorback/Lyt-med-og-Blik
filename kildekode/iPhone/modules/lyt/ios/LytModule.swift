@@ -215,7 +215,7 @@ public class LytModule: Module, @unchecked Sendable {
       }
     }
     AsyncFunction("box") { (route:String, body:String) async throws -> String in
-      guard ["status","wake","sleep","find","full","focus","rotate","shutdown"].contains(route) else{throw issue("Ukendt valg.")}
+      guard ["status","wake","sleep","find","full","focus","wide","manual","rotate","shutdown"].contains(route) else{throw issue("Ukendt valg.")}
       // Send only stable diagnostic codes across the Expo bridge.
       do {
         let d = try await self.link.fetch(route,body:route=="status" ? nil : body).data
@@ -235,6 +235,10 @@ public class LytModule: Module, @unchecked Sendable {
         case "focus":try self.camera.focus(auto,value)
         default:break
       }
+      return self.camera.state()
+    }.runOnQueue(camera.queue)
+    AsyncFunction("markPhone") { (rect: [Double]) throws -> [String:Any] in
+      try self.camera.mark(rect)
       return self.camera.state()
     }.runOnQueue(camera.queue)
     AsyncFunction("preview") { (phone:Bool) async throws -> String in

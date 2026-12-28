@@ -1,6 +1,6 @@
 # Privatliv i Lyt med
 
-Version 1.0.0 til iPhone og Android · Opdateret 25. december 2026
+Version 1.0.0 og 1.1.0 til iPhone og Android · Opdateret 28. december 2026
 
 Lyt med er udviklet af Ghita Maria Fjorback. På Google Play udgives appen af Simply Automate ApS. Du kan bruge appen uden konto. Den viser ingen reklamer.
 
@@ -16,7 +16,7 @@ Lyt med spørger ikke om barnets navn eller alder. De samme tekniske målinger p
 
 ## Det husker appen
 
-Telefonen husker din valgte stemme, dit tempo, dine valg om hjælp og dit kamera. Oplysninger til at forbinde med Blik gemmes i telefonens nøglering på iPhone og krypteret på Android. Vælg **Glem Blik** for at fjerne parringen. Blik husker sine kameraindstillinger.
+Telefonen husker din valgte stemme, dit tempo, dine valg om hjælp og dit kamera. Fra version 1.1.0 husker den også, om underteksterne skal vises, og placeringen og størrelsen af en eventuel manuel tv-ramme. Selve billedet gemmes ikke. Oplysninger til at forbinde med Blik gemmes i telefonens nøglering på iPhone og krypteret på Android. Vælg **Glem Blik** for at fjerne parringen. Blik husker sine kameraindstillinger.
 
 Du kan ændre appens valg i Indstillinger. På Android kan du slette appens gemte data i telefonens indstillinger. På iPhone kan du fjerne parringen inden afinstallation, da nøgleringen kan bevare den.
 

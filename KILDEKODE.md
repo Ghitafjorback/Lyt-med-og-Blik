@@ -2,6 +2,15 @@
 
 [Se iPhone-appen](kildekode/iPhone) · [Læs GNU GPL](LICENSE) · [Se øvrige licenser](LICENSER.md)
 
+## Version 1.1.0 · 28. december 2026
+
+- [iPhone, build 21](https://github.com/Ghitafjorback/Lyt-med-og-Blik/tree/ios-1.1.0-build-21/kildekode/iPhone) · [Hent kildekoden](https://github.com/Ghitafjorback/Lyt-med-og-Blik/archive/refs/tags/ios-1.1.0-build-21.zip)
+- [Android, versionskode 2](https://github.com/Ghitafjorback/Lyt-med-og-Blik/tree/android-1.1.0-build-2/kildekode/Android) · [Hent kildekoden](https://github.com/Ghitafjorback/Lyt-med-og-Blik/archive/refs/tags/android-1.1.0-build-2.zip)
+
+Telefonen husker et manuelt tv-udsnit, indtil du vælger automatisk søgning. Blik understøtter manuel markering fra Blik 8. Lyt viser som standard den tekst, der bliver læst op. På iPhone stopper liveaktiviteten ved pause.
+
+Begge udgaver bruger en udvidet ordbog til dansk Piper. Hentescriptet i hver mappe kontrollerer den originale stemmepakke og installerer den tilhørende ordbog. Brug en ren mappe. Se [byggevejledningen til ordbogen](kildekode/iPhone/lexicon/README.md) og [licenserne](LICENSER.md). De tidligere versioner findes nedenfor.
+
 ## Android 1.0.0, versionskode 1
 
 [Hent koden til Android som ZIP](https://github.com/Ghitafjorback/Lyt-med-og-Blik/archive/refs/tags/android-1.0.0-build-1.zip) eller [se den på GitHub](https://github.com/Ghitafjorback/Lyt-med-og-Blik/tree/android-1.0.0-build-1/kildekode/Android). Du finder licenser i appen under **Indstillinger → Licenser**.

@@ -14,6 +14,7 @@ const imports = {
   'react-native': { StyleSheet: { create: (x) => x, hairlineWidth: 1 } },
   './privacy.json': require('../privacy.json'),
   './modules/lyt/ios/Lyt.bundle/licenses.json': require('../modules/lyt/ios/Lyt.bundle/licenses.json'),
+  './tvRect': require('../tvRect'),
   './guide': require('../guide'),
 };
 const screen = {};
@@ -45,6 +46,7 @@ function render(changes) {
         tab: 'listen',
         phone: true,
         rate: 1.3,
+        showCaptions: true,
         voices: [{ id: 'piper', name: 'Dansk Piper' }],
         metrics: {},
         ...changes,
@@ -147,4 +149,25 @@ test('versionsskift skjuler installation, men bevarer kvitteringen', () => {
   assert.ok(after.text.includes('Blik er opdateret'));
   assert.ok(!after.labels.includes('Opdatér Blik'));
   assert.deepEqual(after.tap('Tilbage'), ['setting', null]);
+});
+
+test('Manuelt valg ved siden af Find TV og ved mislykket søgning kræver en kompatibel kilde', () => {
+  const view={tab:'camera',phone:false,picture:'jpeg',status:{awake:true,ready:true}};
+  assert.ok(!render(view).labels.includes('Markér selv'));
+  for (const mode of [{phone:true},{status:{...view.status,canMark:true}}]) {
+    assert.deepEqual(render({...view,...mode}).tap('Find TV automatisk'),['find']);
+    assert.deepEqual(render({...view,...mode}).tap('Markér selv'),['mark']);
+    assert.deepEqual(render({...view,...mode,problem:'TV?',recovery:{code:'lost'}}).tap('Markér selv'),['mark']);
+  }
+  assert.deepEqual(render({...view,marking:{picture:'wide'}}).tap('Fortryd'),['cancelMark']);
+});
+test('Målinger før start og frivillig visning kun under oplæsning i forgrunden', () => {
+  const page=render({tab:'settings',setting:'sound'});
+  assert.equal(page.toggle('Vis undertekster').value,true);
+  assert.equal(render({tab:'settings',setting:'sound',showCaptions:false}).toggle('Vis undertekster').value,false);
+  assert.deepEqual(page.tap('Målinger'),['setting','measure']);
+  const state={listening:true,showCaptions:true,caption:'Det er en prøve.'};
+  assert.ok(render(state).text.includes(state.caption));
+  for (const change of [{listening:false},{background:true},{showCaptions:false}])
+    assert.ok(!render({...state,...change}).text.includes(state.caption));
 });

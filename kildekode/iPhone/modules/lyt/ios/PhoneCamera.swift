@@ -11,11 +11,8 @@ final class PhoneCamera:NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, 
   private let context=CIContext(options:[.cacheIntermediates:false])
   private var last=0.0
   private var lastSearch=0.0
-  private var deadline=0.0
-  private var candidate:CGRect?
-  private var locked:CGRect?
-  private var lost=false
-  private var manual=false
+  private var tv = PhoneTV()
+  private var manualFocus = false
   func start() throws {
     guard AVCaptureDevice.authorizationStatus(for:.video) == .authorized else {throw issue("Tillad kameraet.")}
     if camera==nil {
@@ -35,9 +32,13 @@ final class PhoneCamera:NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, 
       session.commitConfiguration()
       camera=d
     }
-    if !session.isRunning {session.startRunning();find()}
+    if !session.isRunning {
+      session.startRunning()
+      tv.wake(at: ProcessInfo.processInfo.systemUptime)
+      if tv.searching { try? focus(true,0) }
+    }
   }
-  func stop(){if session.isRunning{session.stopRunning()};image=nil;fullFrame()}
+  func stop(){if session.isRunning{session.stopRunning()};image=nil;tv.stop()}
   func focus(_ auto:Bool,_ value:Double) throws {
     guard let d=camera else {throw issue("Start kameraet.")}
     try d.lockForConfiguration()
@@ -48,14 +49,17 @@ final class PhoneCamera:NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, 
     } else if !auto && d.isLockingFocusWithCustomLensPositionSupported {
       d.setFocusModeLocked(lensPosition:Float(min(1,max(0,value))),completionHandler:nil)
     } else {throw issue("Fokus er låst.")}
-    manual = !auto
+    manualFocus = !auto
   }
   func find(){
     try? focus(true,0)
-    locked=nil;candidate=nil;lost=false;deadline=ProcessInfo.processInfo.systemUptime+10
+    tv.find(at: ProcessInfo.processInfo.systemUptime)
+  }
+  func mark(_ rect: [Double]) throws {
+    guard session.isRunning, image != nil, tv.mark(rect) else { throw issue("Markér hele skærmen.") }
   }
   func fullFrame(){
-    locked=nil;candidate=nil;lost=false;deadline=0
+    if tv.lost { tv.stop() }
   }
   func captureOutput(_ output:AVCaptureOutput,didOutput sampleBuffer:CMSampleBuffer,from connection:AVCaptureConnection) {
     let now=ProcessInfo.processInfo.systemUptime
@@ -67,29 +71,24 @@ final class PhoneCamera:NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, 
     let crop=CGRect(x:0,y:floor((source.extent.height-height)/2),width:w,height:height)
     guard let cg=context.createCGImage(source,from:crop) else{return}
     image=cg
-    if deadline==0 || now-lastSearch<0.45{return}
-    if now>deadline {deadline=0;lost=true;return}
+    tv.expire(at: now)
+    guard tv.searching, now-lastSearch >= 0.45 else { return }
     lastSearch=now
     let r=VNDetectRectanglesRequest()
     r.minimumAspectRatio=0.38;r.maximumAspectRatio=0.78;r.minimumSize=0.24
     r.maximumObservations=6;r.minimumConfidence=0.55;r.quadratureTolerance=20
     try? VNImageRequestHandler(cgImage:cg,options:[:]).perform([r])
     let valid=(r.results ?? []).map{$0.boundingBox}.filter{$0.width>0.34 && $0.width/$0.height>0.88}
-    if let b=valid.max(by:{$0.width<$1.width}){
-      if let old=candidate,old.intersection(b).width*old.intersection(b).height > 0.83*max(old.width*old.height,b.width*b.height) {
-        locked=b;deadline=0
-      }
-      candidate=b
-    } else {candidate=nil}
+    tv.observe(valid.max(by:{$0.width<$1.width}))
   }
   func state()->[String:Any]{
-    let b=locked ?? CGRect(x:0,y:0,width:1,height:1)
-    return ["ready":image != nil,"awake":session.isRunning,"auto":!manual,"canFocus":camera?.isLockingFocusWithCustomLensPositionSupported ?? false,"lens":Double(camera?.lensPosition ?? 0),"af":camera?.isAdjustingFocus==true ? 1:2,"searching":deadline>0,"problem":lost ? "lost":"","rect":[b.minX,1-b.maxY,b.width,b.height]]
+    let b=tv.locked ?? CGRect(x:0,y:0,width:1,height:1)
+    return ["ready":image != nil,"awake":session.isRunning,"auto":!manualFocus,"manualTV":tv.isManual,"canFocus":camera?.isLockingFocusWithCustomLensPositionSupported ?? false,"lens":Double(camera?.lensPosition ?? 0),"af":camera?.isAdjustingFocus==true ? 1:2,"searching":tv.searching,"problem":tv.lost ? "lost":"","rect":[b.minX,1-b.maxY,b.width,b.height]]
   }
   func snapshot(_ preview:Bool)->Data{
     guard let image=image,ProcessInfo.processInfo.systemUptime-last<1.6 else{return Data()}
     if preview{return UIImage(cgImage:image).jpegData(compressionQuality:0.59) ?? Data()}
-    let b=locked ?? CGRect(x:0,y:0,width:1,height:1)
+    let b=tv.locked ?? CGRect(x:0,y:0,width:1,height:1)
     let w=CGFloat(image.width),h=CGFloat(image.height)
     let rect=CGRect(x:b.minX*w,y:(1-b.maxY)*h,width:b.width*w,height:b.height*h).integral
     guard let band=image.cropping(to:rect) else{return Data()}

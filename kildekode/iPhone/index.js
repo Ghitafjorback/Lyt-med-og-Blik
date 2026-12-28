@@ -24,6 +24,8 @@ const initial = {
   voiceId: 'piper',
   setting: null,
   metrics: {},
+  showCaptions: true,
+  marking: null,
   logging: false,
   logStatus: '',
   release: 0, dictionary: 0, checking: false, installing: false, updateNote: "", known: null,
@@ -45,6 +47,8 @@ function App() {
     scanLock = useRef(false);
   const state = () => live.current;
   const prompts = useRef(0), guideDuringFilm = useRef(null), previewing = useRef(false);
+  const captionTimer = useRef(null);
+  const captionsChanged = useRef(false);
   const pausing = useRef(null), startingPhone = useRef(false);
   function stopHelp() {
     prompts.current++;
@@ -88,7 +92,7 @@ function App() {
   function syncIsland(prev, b) {
     if (!api.liveStatus) return;
     const c = island.current, start = b.listening && !prev.listening;
-    if (c.open && (b.phone !== prev.phone || b.demo || b.scan || b.installing || b.shutdownAccepted ||
+    if (c.open && (!b.listening || b.phone !== prev.phone || b.demo || b.scan || b.installing || b.shutdownAccepted ||
         (!b.phone && b.status?.awake === false))) {
       c.open = false;
       publish('end');
@@ -98,8 +102,7 @@ function App() {
     if (!b.listening || start) c.until = 0;
     else if (b.metrics.speakingUntil !== prev.metrics.speakingUntil)
       c.until = b.metrics.speakingUntil || 0;
-    const mode = b.listening ? (Date.now() < c.until ? 'speaking' : 'ready') :
-      (!b.phone && !b.status?.awake ? 'lost' : 'paused');
+    const mode = Date.now() < c.until ? 'speaking' : 'ready';
     if (start || mode !== c.mode || Math.round(b.rate * 10) !== c.speed ||
         (prev.background && !b.background) || (b.listening && Date.now() - c.last > 25000))
       publish(mode, start || !!(b.listening && prev.background && !b.background));
@@ -125,16 +128,17 @@ function App() {
   function halt() {
     stopHelp(); guideDuringFilm.current = null; previewing.current = false;
     clearTimeout(pausing.current);
+    clearTimeout(captionTimer.current);
     if (state().listening) record('Stop');
     stop();
-    put({ listening: false, demo: false, waiting: false });
+    put({ listening: false, demo: false, waiting: false, caption:'' });
   }
   function reset(phone) {
     generation.current++;
     startingPhone.current = false;
     halt();
     if (state().phone) api.phone('sleep', true, 0).catch(() => {});
-    put({ phone, acceptView:false, resumeAfterFind:false, shutdownAccepted:false, status: null, picture: '', problem: '', busy: false, metrics: {} });
+    put({ phone, marking:null, acceptView:false, resumeAfterFind:false, shutdownAccepted:false, status: null, picture: '', problem: '', busy: false, metrics: {} });
   }
   async function permission(g) {
     const p = await Camera.requestCameraPermissionsAsync();
@@ -311,6 +315,20 @@ function App() {
       update: (p) => {
         if (p.done) return put({demo:false});
         put({ metrics: { ...state().metrics, ...p } });
+        if (!demo && p.said) {
+          // play() schedules audio up to 180 ms ahead. Keep the previous
+          // caption until the new buffer actually starts.
+          clearTimeout(captionTimer.current);
+          const show = () => {
+            if (!state().listening || state().background || !state().showCaptions) return;
+            put({caption:p.said});
+            captionTimer.current = setTimeout(()=>put({caption:''}),Math.max(0,p.speakingUntil-Date.now())+350);
+            captionTimer.current?.unref?.();
+          };
+          const wait = (p.startsAt || 0)-Date.now();
+          if (wait>0) captionTimer.current = setTimeout(show,wait);
+          else show();
+        }
         if (p.speakingUntil) {
           clearTimeout(pausing.current);
           pausing.current = setTimeout(() => {
@@ -416,11 +434,17 @@ function App() {
     }
     if (k==='pause') return b.phone ? reset(true) : halt();
     if (b.installing || (b.busy && k !== 'logging')) return;
+    if (b.marking && !['saveMark','cancelMark','logging'].includes(k)) return;
     if (k === 'project' || k === 'privacy' || k === 'sourceCode') {
       stopHelp();
       const path = {project:'', privacy:'/blob/main/PRIVATLIV.md', sourceCode:'/blob/main/KILDEKODE.md'}[k];
       return Linking.openURL(projectURL + path)
         .catch(()=>problem('web'));
+    }
+    if (k === 'showCaptions') {
+      captionsChanged.current = true;
+      put({showCaptions:!!x,caption:''});
+      return Store.setItemAsync('lyt.captions',x?'on':'off',storage);
     }
     if (k === 'guidance') {
       if (b.guidance) stopHelp();
@@ -468,6 +492,50 @@ function App() {
       } catch {
         if (state().logging) put({logStatus:'Kunne ikke kopiere'});
       }
+      return;
+    }
+    if (k === 'mark' || k === 'saveMark') {
+      const v = b.status;
+      if (b.tab !== 'camera' || b.background || !v?.awake || v.searching ||
+          (!b.phone && (!v.canMark || v.id !== key.current?.id))) return;
+      const opening = k === 'mark';
+      if (opening ? (b.marking || !b.picture || !v.ready) : !b.marking) return;
+      stopHelp();
+      const g = generation.current;
+      put({busy:true});
+      const resume = b.listening || b.resumeAfterFind || b.marking?.resume;
+      if (b.listening) halt();
+      try {
+        if (opening) {
+          // A Blik may already be zoomed onto the wrong object. Get a single
+          // wide snapshot, without changing its saved view. iPhone stays live.
+          const wide = b.phone ? null : await box('wide');
+          if (g !== generation.current || state().background) return;
+          if (!b.phone && (wide?.id !== v.id || !wide.image || !wide.ticket)) throw Error('view');
+          put({marking:{resume, ticket:wide?.ticket, picture:wide && 'data:image/jpeg;base64,'+wide.image}});
+        } else {
+          const status = b.phone ? await api.markPhone(x) :
+            await box('manual',{rect:x,ticket:b.marking.ticket});
+          if (g !== generation.current || state().background) return;
+          if (!status?.awake || (!b.phone && status.id !== v.id)) throw Error('view');
+          put({status, marking:null, problem:'', picture:b.phone ? b.picture : '',
+               waiting:!!resume, resumeAfterFind:false, acceptView:false});
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});
+        }
+      } catch {
+        if (g === generation.current && !state().background) {
+          put({marking:null,resumeAfterFind:!!resume});
+          problem('markFailed');
+        }
+      } finally {
+        if (g === generation.current) put({busy:false});
+      }
+      return;
+    }
+    if (k === 'cancelMark') {
+      const resume = b.marking?.resume && !b.problem;
+      put({marking:null});
+      if (resume) return begin();
       return;
     }
     if (k === 'useFrame') {
@@ -634,14 +702,16 @@ function App() {
       }
       if (!alive || !island.current.open || b.scan || b.busy || b.installing || b.demo) return;
       if (command === 'pause' && b.listening) b.phone ? reset(true) : halt();
-      if (command === 'resume' && !b.listening && !b.phone && b.status?.awake) begin();
       if (command === 'slower' || command === 'faster')
         action('speed', command === 'faster' ? 1 : -1).catch(() => {});
     });
     const link = typeof Linking !== 'undefined' && Linking.addEventListener?.('url', ({url}) => {
-      if (alive && url === 'lytmed://listen' && !state().installing)
+      if (alive && url === 'lytmed://listen' && !state().installing && !state().marking && !state().busy)
         put({tab:'listen', setting:null});
     });
+    Store.getItemAsync('lyt.captions').then(choice=>{
+      if (alive && !captionsChanged.current && choice==='off') put({showCaptions:false,caption:''});
+    }).catch(()=>{});
     Store.getItemAsync('lyt.guidance').then(choice=>{
       if (alive) put({guidance:choice!=='off'});
     }).catch(()=>{});
@@ -672,7 +742,8 @@ function App() {
     }).catch(() => {});
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'background') {
-        put({ background: true, picture: '' });
+        clearTimeout(captionTimer.current);
+        put({ background: true, picture: '', marking:null, caption:'' });
         stopHelp();
         if (state().demo) halt();
         if (state().phone && (startingPhone.current || state().status?.awake)) {
@@ -692,6 +763,7 @@ function App() {
       alive = false;
       generation.current++;
       clearTimeout(pausing.current);
+      clearTimeout(captionTimer.current);
       stopHelp();
       sub.remove();
       remote?.remove();
@@ -711,7 +783,7 @@ function App() {
     Store.setItemAsync('lyt.version',JSON.stringify(known),storage).catch(()=>{});
   },[a.phone,a.paired,a.status?.id,a.status?.version,a.status?.ota,a.status?.committed]);
   useEffect(() => {
-    if (!a.status?.awake || a.busy || a.background || a.scan) return;
+    if (!a.status?.awake || a.busy || a.background || a.scan || (a.marking && !a.phone)) return;
     const showPreview = a.tab === 'camera' || (a.tab === 'settings' && a.setting === 'focus');
     let canceled = false;
     async function poll() {
@@ -719,8 +791,11 @@ function App() {
       const g = generation.current;
       while (!canceled) {
         try {
+          const previous = state().status;
           const status = a.phone ? await api.phone('status', true, 0) : await box();
           if (canceled || g!==generation.current || state().shutdownAccepted || state().busy) return;
+          // A selection or camera command may have completed during this request.
+          if (previous !== state().status) continue;
           if (!status.awake && (state().listening || state().waiting)) halt();
           if (!status.searching && status.problem === 'lost' && !state().acceptView &&
               state().recovery?.code !== 'lost' && (state().waiting || state().status?.searching)) {
@@ -732,7 +807,7 @@ function App() {
           }
           if (showPreview && status.ready) {
             const base = await api.preview(a.phone);
-            if (!canceled && !state().busy && status.flipped === state().status?.flipped && base)
+            if (!canceled && g===generation.current && !state().busy && status === state().status && base)
               put({ picture: 'data:image/jpeg;base64,' + base });
           }
           failures = 0;
@@ -751,7 +826,7 @@ function App() {
     return () => {
       canceled = true;
     };
-  }, [a.status?.awake, a.phone, a.tab, a.setting, a.busy, a.background, a.scan]);
+  }, [a.status?.awake, a.phone, a.tab, a.setting, a.busy, a.background, a.scan, a.marking]);
   useEffect(() => {
     if (a.installing || a.scan || a.tab === 'camera' || a.listening ||
         (a.tab === 'settings' && a.setting === 'focus' && a.status?.awake)) {

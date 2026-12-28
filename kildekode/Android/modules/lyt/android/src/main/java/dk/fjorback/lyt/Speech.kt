@@ -46,16 +46,24 @@ internal class Speech(private val ctx:Context,private val event:(String)->Unit) 
     if(children.isEmpty()) ctx.assets.open(path).use {src->dest.outputStream().use {src.copyTo(it)}}
     else {dest.mkdirs();for(child in children) copy("$path/$child",File(dest,child))}
   }
-  fun warm():OfflineTts {
+  @Synchronized fun warm():OfflineTts {
     model?.let {return it}
     val dir=File(ctx.noBackupFilesDir,"vits-da-1")
     val marker=File(dir,"ready")
+    val dictionary=File(dir,"da_dict-110.ready")
     val filename="da_DK-talesyntese-medium.onnx"
     if(!marker.exists()){
       dir.mkdirs()
       for(name in listOf("espeak-ng-data","tokens.txt",filename)) copy("vits-da/$name",File(dir,name))
       check(File(dir,filename).length()>10000000)
       marker.writeText("1")
+      dictionary.writeText("1")
+    } else if(!dictionary.exists()) {
+      // Existing 1.0 installations already have the model. Replace only the Danish dictionary.
+      val temp=File(dir,"da_dict.new")
+      copy("vits-da/espeak-ng-data/da_dict",temp)
+      check(temp.renameTo(File(dir,"espeak-ng-data/da_dict")))
+      dictionary.writeText("1")
     }
     val config=OfflineTtsConfig(model=OfflineTtsModelConfig(numThreads=2,provider="cpu",
       vits=OfflineTtsVitsModelConfig(model=File(dir,filename).path,tokens=File(dir,"tokens.txt").path,

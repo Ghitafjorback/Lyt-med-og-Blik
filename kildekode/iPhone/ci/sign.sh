@@ -79,6 +79,7 @@ app=${apps[0]}
 [[ $(plutil -extract CFBundleVersion raw "$app/Info.plist") == "$GITHUB_RUN_NUMBER" ]]
 test -s "$app/Lyt.bundle/vits-da/da_DK-talesyntese-medium.onnx"
 cmp modules/lyt/ios/Lyt.bundle/words.json "$app/Lyt.bundle/words.json"
+cmp modules/lyt/ios/Lyt.bundle/vits-da/espeak-ng-data/da_dict "$app/Lyt.bundle/vits-da/espeak-ng-data/da_dict"
 cmp modules/lyt/ios/Lyt.bundle/licenses.json "$app/Lyt.bundle/licenses.json"
 test ! -e "$app/Lyt.bundle/blik.json"
 widget="$app/PlugIns/LytLive.appex"

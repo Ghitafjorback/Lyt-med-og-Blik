@@ -24,7 +24,7 @@ class LytModule:Module() {
   private val speech=Executors.newSingleThreadExecutor()
   private val control=Executors.newSingleThreadExecutor()
   private val sync=Executors.newSingleThreadExecutor()
-  private val camera=PhoneCamera()
+  private val camera by lazy { PhoneCamera(ctx) }
   private lateinit var ctx:Context
   private lateinit var voice:Speech
   private lateinit var reader:Reader
@@ -138,6 +138,11 @@ class LytModule:Module() {
     AsyncFunction("box"){route:String,body:String,p:Promise->work(control,p){link.box(route,body)}}
     AsyncFunction("phone"){route:String,auto:Boolean,lens:Double,p:Promise->phone(route,auto,lens,p)}
     AsyncFunction("read"){phone:Boolean,retry:Boolean,p:Promise->work(reading,p){readFrame(phone,retry)}}
+    AsyncFunction("markPhone"){rect:List<Double>,p:Promise->
+      ContextCompat.getMainExecutor(ctx).execute {
+        try {camera.mark(rect);p.resolve(camera.state())} catch(e:Exception){fail(p,e)}
+      }
+    }
     AsyncFunction("preview"){phone:Boolean,p:Promise->
       work(control,p) {
         val data=if(phone) ByteArrayOutputStream().use {

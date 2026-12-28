@@ -19,6 +19,7 @@ import androidPrivacy from './privacy.android.json';
 const android = Platform.OS === 'android';
 const phoneName = android ? 'Telefon' : 'iPhone';
 const privacy = android ? androidPrivacy : iOSPrivacy;
+import { beginDrag, dragRect, usable } from './tvRect';
 import licenses from './modules/lyt/ios/Lyt.bundle/licenses.json';
 import {
   ExternalLink,
@@ -39,6 +40,8 @@ import {
   Pause,
   Smartphone,
   ScanLine,
+  Crop,
+  Captions,
   Camera,
   Headphones,
   Minus,
@@ -284,6 +287,8 @@ function Row({ icon: Icon, name, hit, note, badge, danger, link, selected, first
 function Listen({ a, act }) {
   const { busy, listening, phone } = a;
   const source = phone ? phoneName : 'Blik';
+  const captions = listening && a.showCaptions && !a.background;
+  const diameter = captions ? (a.logging ? 100 : 138) : 166;
   const Device = phone ? Smartphone : BlikIcon;
   const Icon = listening ? Pause : Play;
   const label = listening ? 'Pause' : busy ? 'Vent lidt …' : 'Start';
@@ -291,7 +296,7 @@ function Listen({ a, act }) {
     <View style={s.middle}>
       <Tap name={label} hint={source} disabled={busy} hit={() => act('main')}>
         <LinearGradient
-          style={s.stage}
+          style={[s.stage, captions && {minHeight:diameter+116, gap:10, paddingVertical:15}]}
           colors={listening ? ['#2C1B4C', '#492585', '#5D27AF'] : ['#321658', '#5F29B3', '#8340D4']}
           start={{ x: 0, y: 0.1 }}
           end={{ x: 1, y: 1 }}
@@ -304,9 +309,9 @@ function Listen({ a, act }) {
             style={[
               s.center,
               {
-                width: 166,
-                height: 166,
-                borderRadius: 83,
+                width: diameter,
+                height: diameter,
+                borderRadius: diameter/2,
                 backgroundColor: '#FFFFFF24',
                 borderWidth: 1,
                 borderColor: '#FFFFFF45',
@@ -319,7 +324,7 @@ function Listen({ a, act }) {
                 pointerEvents="none"
                 style={{
                   position: 'absolute',
-                  top: 82 - width / 2,
+                  top: (diameter-width)/2 - 1,
                   width,
                   height: width,
                   borderRadius: width / 2,
@@ -345,7 +350,70 @@ function Listen({ a, act }) {
           <Text style={{ fontWeight: '700', fontSize: 33, letterSpacing: -0.5, color: white }}>{label}</Text>
         </LinearGradient>
       </Tap>
+      {captions && (
+        <View style={[s.center, {minHeight:128,paddingHorizontal:8}]}>
+          {!!a.caption && <Text style={{color:ink,fontSize:23,lineHeight:32,fontWeight:'600',textAlign:'center'}}>{a.caption}</Text>}
+        </View>
+      )}
     </View>
+  );
+}
+
+function MarkTV({ a, act }) {
+  const [rect, setRect] = React.useState(null);
+  const size = React.useRef(null), drag = React.useRef(null);
+  const [drawing,setDrawing] = React.useState(false);
+  const pixel = e => [e.nativeEvent.locationX,e.nativeEvent.locationY];
+  function finish(e, cancel = false) {
+    const d = drag.current;
+    drag.current = null;
+    setDrawing(false);
+    if (!d) return;
+    const next = cancel ? null : dragRect(d,pixel(e),size.current);
+    setRect(usable(next) ? next : d.rect);
+  }
+  const hint = 'Træk en ramme om tv’et. Træk i hjørnerne for at tilpasse den.';
+  return (
+    <SafeAreaView style={s.root}>
+      <ScrollView contentContainerStyle={s.body} scrollEnabled={!drawing}>
+        <View style={s.spread}>
+          <Text accessibilityRole="header" style={s.title}>Markér TV</Text>
+          <Round icon={Volume2} name="Hør hjælp" hit={()=>act('help',hint)} disabled={a.busy} />
+        </View>
+        <View style={s.middle}>
+          <Text style={[s.label,{textAlign:'center'}]}>{rect ? 'Flyt rammen eller træk i hjørnerne' : 'Træk en ramme om tv’et'}</Text>
+          <View
+            style={[s.film,{aspectRatio:a.phone ? 1.47 : 16/9,borderRadius:6}]}
+            onLayout={e=>{ const {width,height}=e.nativeEvent.layout; size.current=[width,height]; }}
+            onStartShouldSetResponder={()=>!a.busy && !!size.current}
+            onResponderGrant={e=>{
+              drag.current=beginDrag(rect,pixel(e),size.current);
+              setDrawing(true);
+            }}
+            onResponderMove={e=>{if(drag.current) setRect(dragRect(drag.current,pixel(e),size.current));}}
+            onResponderRelease={e=>finish(e)}
+            onResponderTerminationRequest={()=>false}
+            onResponderTerminate={e=>finish(e,true)}
+          >
+            <Image pointerEvents="none" source={{uri:a.marking.picture || a.picture}}
+              style={{width:'100%',height:'100%'}} resizeMode="stretch" />
+            {rect && <View pointerEvents="none" style={{
+              position:'absolute', left:rect[0]*100+'%', top:rect[1]*100+'%',
+              width:rect[2]*100+'%',height:rect[3]*100+'%',
+              borderWidth:3,borderColor:white,backgroundColor:'#6726BF22',
+            }}>
+              {[0,1,2,3].map(i=><View key={i} style={{
+                position:'absolute',width:20,height:20,borderRadius:10,borderWidth:3,borderColor:white,
+                backgroundColor:purple,...(i<2?{top:-11}:{bottom:-11}),...(i%2?{right:-11}:{left:-11}),
+              }} />)}
+            </View>}
+          </View>
+          <Act name="Brug udsnit" icon={Check} disabled={!usable(rect) || a.busy || drawing}
+            hit={()=>act('saveMark',rect)} />
+          <Act name="Fortryd" light icon={X} disabled={a.busy} hit={()=>act('cancelMark')} />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -366,7 +434,7 @@ function Preview({ a }) {
           accessibilityLabel="Kameraets billede"
           source={{ uri: picture }}
           style={{ width: '100%', height: '100%' }}
-          resizeMode="cover"
+          resizeMode="stretch"
         />
       ) : busy ? (
         <ActivityIndicator color={white} />
@@ -408,6 +476,12 @@ function Preview({ a }) {
       )}
     </View>
   );
+}
+
+function ManualButton({ a, act }) {
+  const v = a.status;
+  if (!v?.awake || v.searching || !(a.phone || v.canMark)) return null;
+  return <Act name="Markér selv" icon={Crop} light disabled={a.busy || !a.picture || !v.ready} hit={()=>act('mark')} />;
 }
 
 function CameraPage({ a, act, focus = false }) {
@@ -476,8 +550,9 @@ function CameraPage({ a, act, focus = false }) {
             )}
           </View>
         ) : (
-          !v.searching && <Act name="Find TV" icon={ScanLine} disabled={busy} hit={() => act('find')} />
+          !v.searching && <Act name="Find TV automatisk" icon={ScanLine} disabled={busy} hit={() => act('find')} />
         )}
+        {!focus && !a.problem && !a.waiting && <ManualButton a={a} act={act} />}
       </View>
     </>
   );
@@ -523,6 +598,7 @@ function Sound({ a, act }) {
     <>
       <View style={s.group}>
         <Row first icon={Mic} name="Stemme" note={voiceLabel(voice)} hit={() => act('setting', 'voice')} />
+        <Row icon={Captions} name="Vis undertekster" toggle={!!a.showCaptions} hit={v=>act('showCaptions',v)} />
         <Row icon={Volume2} name="Talte beskeder" toggle={a.guidance} hit={() => act('guidance')} />
       </View>
       <View style={[s.card, s.spread]}>
@@ -560,11 +636,9 @@ function Sound({ a, act }) {
           </Tap>
         </>
       )}
-      {(a.listening || a.logging) && (
-        <View style={s.group}>
-          <Row first name="Målinger" icon={AudioLines} hit={() => act('setting', 'measure')} />
-        </View>
-      )}
+      <View style={s.group}>
+        <Row first name="Målinger" icon={AudioLines} hit={() => act('setting', 'measure')} />
+      </View>
     </>
   );
 }
@@ -901,6 +975,7 @@ export function Screen({ state: a, act, insets }) {
     setDetail(false);
     if (problem) scroll.current?.scrollTo({ y: 0, animated: false });
   }, [problem, tab, setting]);
+  if (a.marking) return <MarkTV a={a} act={act} />;
   return (
     <SafeAreaView style={s.root} edges={['top', 'left', 'right']}>
       <ScrollView
@@ -942,8 +1017,9 @@ export function Screen({ state: a, act, insets }) {
               icon={RefreshCw}
               name={a.recovery?.label || 'Prøv igen'}
               hit={() => act('error')}
-              disabled={busy}
+              disabled={busy || (a.recovery?.code === 'markFailed' && (!a.picture || !v?.ready))}
             />
+            {lost && tab === 'camera' && <ManualButton a={a} act={act} />}
             {lost && (
               <Act
                 icon={ScanLine}

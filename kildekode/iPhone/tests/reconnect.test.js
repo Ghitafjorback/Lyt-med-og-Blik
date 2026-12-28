@@ -427,15 +427,16 @@ test('Live Activity styrer Blik og sender aldrig teksten til låseskærmen', asy
   assert.equal(app.state().listening,false);
   remote('faster');
   remote('resume');
+  assert.equal(app.state().listening,false);
+  await app.action('main');
   assert.equal(app.state().listening,true);
   await tick();
   assert.deepEqual(calls, [
     ['reset',true,13,false],
     ['ready',false,13,true],
     ['speaking',false,13,false],
-    ['paused',false,13,false],
-    ['paused',false,14,false],
-    ['ready',false,14,true],
+    ['end',false,13,false],
+    ['ready',false,13,true],
   ]);
   app.put({phone:true, listening:false});
   remote('resume');
@@ -455,7 +456,7 @@ test('iPhone-kamera kan ikke genstartes fra låseskærmen', async () => {
   await app.resume();
   remote({command:'resume'});
   assert.equal(app.state().listening,false);
-  assert.equal(modes.at(-1),'paused');
+  assert.equal(modes.at(-1),'end');
 });
 
 test('Sluk helt viser kort en kvittering og bevarer parringen', async () => {
@@ -479,4 +480,143 @@ test('Sluk helt viser kort en kvittering og bevarer parringen', async () => {
   await tick();
   assert.equal(app.state().shutdownAccepted,false);
   assert.equal(saved['lyt.box'],qr);
+});
+
+test('Blik bruger et vidvinkelbillede og sender kun markeringen ved godkendelse',async()=>{
+  const status={id:parsePair(qr).id,awake:true,ready:true,canMark:true};
+  const calls=[];
+  const app=await launch({'lyt.box':qr},true,{deps:{
+    pair:async()=>status,box:async (route,p)=>{
+      calls.push([route,p]);
+      return route==='wide' ? {id:status.id,image:'jpeg',ticket:'123'} : {...status,ready:false};
+    }
+  }});
+  await app.action('main');
+  app.put({tab:'camera',picture:'jpeg'});
+  await app.action('mark');
+  assert.equal(app.state().listening,false);
+  assert.match(app.state().marking.picture,/base64,jpeg/);
+  await app.action('cancelMark');
+  assert.equal(app.state().listening,true);
+  await app.action('mark');
+  const rect=[.1,.2,.3,.4];
+  await app.action('saveMark',rect);
+  assert.deepEqual(calls,[['wide',undefined],['wide',undefined],['manual',{rect,ticket:'123'}]]);
+  assert.equal(app.state().waiting,true);
+  assert.equal(app.state().marking,null);
+});
+test('iPhone kan overtage efter forgæves søgning og afviser en ugyldig markering',async()=>{
+  const status={awake:true,ready:true};
+  const app=await launch({},true,{api:{async markPhone(rect){
+    if (!rect) throw Error();
+    return {...status,rect};
+  }}});
+  app.put({tab:'camera',status:{...status,problem:'lost'},picture:'jpeg',guidance:false});
+  await app.action('main');
+  await app.action('mark');
+  await app.action('saveMark',null);
+  assert.equal(app.state().recovery.code,'markFailed');
+  await app.action('error');
+  const rect=[.2,.3,.4,.5];
+  await app.action('saveMark',rect);
+  assert.deepEqual(app.state().status.rect,rect);
+  assert.equal(app.state().problem,'');
+  assert.equal(app.state().waiting,true);
+});
+test('Lyt viser undertekster som standard og husker et aktivt fravalg',async()=>{
+  const saved={};
+  const first=await launch(saved);
+  assert.equal(first.state().showCaptions,true);
+  await first.action('showCaptions',false);
+  assert.equal(saved['lyt.captions'],'off');
+  const next=await launch(saved);
+  assert.equal(next.state().showCaptions,false);
+  await next.action('showCaptions',true);
+  assert.equal(saved['lyt.captions'],'on');
+  assert.equal((await launch(saved)).state().showCaptions,true);
+});
+
+test('Tekst følger afspilning, skjules i baggrunden og slettes ved pause',async()=>{
+  let update;
+  const saved={'lyt.box':qr};
+  const app=await launch(saved,true,{deps:{listen:opts=>{update=opts.update}}});
+  assert.equal(app.state().showCaptions,true);
+  assert.equal(saved['lyt.captions'],undefined);
+  await app.action('main');
+  update({said:'En prøve',speakingUntil:Date.now()+1000});
+  assert.equal(app.state().caption,'En prøve');
+  app.onState('background');
+  assert.equal(app.state().caption,'');
+  update({said:'Skjult',speakingUntil:Date.now()+1000});
+  assert.equal(app.state().caption,'');
+  app.onState('active');
+  update({said:'Ny tekst',speakingUntil:Date.now()+1000});
+  assert.equal(app.state().caption,'Ny tekst');
+  await app.action('pause');
+  assert.equal(app.state().caption,'');
+});
+
+test('Brug udsnit → Lyt → Start bruger det valgte kamera uden at bede om Find TV',async()=>{
+  for (const phone of [true,false]) {
+    const rect=[.2,.3,.4,.5], calls=[];
+    const status={awake:true,ready:true,canMark:true,id:parsePair(qr).id};
+    const app=await launch(phone ? {} : {'lyt.box':qr},true,{
+      api:{
+        async markPhone(r){calls.push('mark');return {...status,manualTV:true,rect:r};},
+        async phone(route){calls.push(route);return status;},
+      },
+      deps:{
+        pair:async()=>status,
+        async box(route,p){
+          calls.push(route);
+          if(route==='wide')return {...status,image:'jpeg',ticket:'123'};
+          return {...status,rect:p?.rect};
+        },
+        listen(args){calls.push(args.phone?'listenPhone':'listenBlik');},
+      }
+    });
+    app.put({tab:'camera',picture:'jpeg',status});
+    await app.action('mark');
+    await app.action('saveMark',rect);
+    await app.action('tab','listen');
+    await app.action('main');
+    assert.equal(app.state().listening,true);
+    assert.deepEqual(app.state().status.rect,rect);
+    assert.deepEqual(calls,phone?['mark','listenPhone']:['wide','manual','listenBlik']);
+    await app.action('tab','camera');
+    await app.action('find');
+    assert.equal(calls.at(-1),'find');
+  }
+});
+
+test('et forsinket svar fra før markeringen kan ikke genstarte søgning på Lyt',async()=>{
+  const ready={awake:true,ready:true};
+  let finish;
+  const app=await launch({},true,{api:{
+    async phone(){return new Promise(resolve=>{finish=resolve;});},
+    async markPhone(rect){return {...ready,manualTV:true,rect};},
+  }});
+  app.put({tab:'camera',picture:'jpeg',status:ready});
+  const cancel=app.effects[2]();
+  await app.action('mark');
+  const rect=[.2,.3,.4,.5];
+  await app.action('saveMark',rect);
+  finish({...ready,searching:true});
+  await tick();
+  cancel();
+  await app.action('tab','listen');
+  await app.action('main');
+  assert.equal(app.state().listening,true);
+  assert.deepEqual(app.state().status.rect,rect);
+});
+
+test('hjælp ved ventetid skelner mellem nyt billede og søgning',()=>{
+  const {guidance,updateStep}=require('../guide');
+  const a={tab:'camera',waiting:true,available:true,status:{awake:true,canMark:true}};
+  assert.match(guidance(a),/venter på billedet/);
+  assert.match(updateStep(a),/Venter på billedet/);
+  a.status.searching=true;
+  assert.match(guidance(a),/leder efter tv/);
+  assert.match(updateStep(a),/finder dit tv/);
+  assert.match(guidance({tab:'camera',phone:true,status:{awake:true,manualTV:true}}),/bruger din ramme/);
 });

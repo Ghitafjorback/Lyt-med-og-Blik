@@ -3,7 +3,7 @@
     "name": "Lyt med",
     "scheme": "lytmed",
     "slug": "lyt-med-tekstboks",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "platforms": [
       "ios"
     ],
@@ -12,8 +12,13 @@
     "icon": "./icon.png",
     "ios": {
       "bundleIdentifier": "dk.fjorback.lytmed",
-      "buildNumber": "1",
+      "buildNumber": "21",
       "supportsTablet": false,
+      "privacyManifests": {
+        "NSPrivacyAccessedAPITypes": [
+          {"NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults", "NSPrivacyAccessedAPITypeReasons": ["CA92.1"]}
+        ]
+      },
       "entitlements": {
         "com.apple.developer.networking.HotspotConfiguration": true
       },

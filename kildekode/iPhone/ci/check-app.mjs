@@ -54,7 +54,7 @@ if (process.argv[2] === '--build') {
         console.warn('::warning::Kontrollér intern TestFlight-status i App Store Connect. Apple viser ' + beta);
       break;
     }
-    if (Date.now() >= until) {
+    if (process.argv.includes('--once') || Date.now() >= until) {
       console.warn('::warning::Upload gennemført. Kontrollér den endelige status i TestFlight.');
       break;
     }

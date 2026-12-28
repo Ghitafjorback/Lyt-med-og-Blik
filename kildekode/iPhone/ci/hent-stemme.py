@@ -49,6 +49,10 @@ def main():
                 count += 1
         if count != 359 or not (data / "da_DK-talesyntese-medium.onnx").is_file():
             parser.error("Ufuldstændig stemmepakke.")
+        supplement = Path(__file__).resolve().parents[1] / "lexicon" / "da_dict"
+        if hashlib.sha256(supplement.read_bytes()).hexdigest() != "63272da8be023b0271f38ab17b759bf5176ac0030328d2e07ddb8308176bb757":
+            parser.error("Den udvidede danske ordbog passer ikke til version 1.1.0.")
+        shutil.copyfile(supplement, data / "espeak-ng-data" / "da_dict")
         data.rename(TARGET)
         print(f"Installerede {count} filer i {TARGET}")
 
